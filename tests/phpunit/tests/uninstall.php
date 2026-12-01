@@ -15,7 +15,7 @@ class Tests_Uninstall extends WP_UnitTestCase {
 	 * @coversNothing
 	 */
 	public function test_uninstall_should_delete_all_plugin_options() {
-		$options = array( 'hipcall_region', 'hipcall_widget_id', 'hipcall_secret_key', 'hipcall_tracker_id' );
+		$options = array( 'hipcall_region', 'hipcall_widget_id', 'hipcall_secret_key', 'hipcall_tracker_id', 'hipcall_send_phone' );
 		foreach ( $options as $option ) {
 			update_option( $option, 'value' );
 		}

@@ -4,7 +4,7 @@
  * Expects `window.hipcallWp` to be defined before this script runs:
  * {
  *   widgetId: "uuid",
- *   user: { email: "...", name: "...", user_hash: "..." } | null
+ *   user: { email: "...", name: "...", phone?: "+90...", user_hash: "..." } | null
  * }
  */
 (function (w) {
@@ -113,10 +113,14 @@
 		};
 
 	if (currentUser) {
-		w.hc('user', {
+		var userCommand = {
 			email: currentUser.email,
 			name: currentUser.name,
 			user_hash: currentUser.user_hash
-		});
+		};
+		if (currentUser.phone) {
+			userCommand.phone = currentUser.phone;
+		}
+		w.hc('user', userCommand);
 	}
 })(window);

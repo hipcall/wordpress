@@ -15,7 +15,17 @@ Official WordPress plugin for [Hipcall](https://www.hipcall.com/). Embed the Hip
 - **Widget Settings:** Paste either the bare UUID or the full `<script>` widget code from **Settings › Inboxes › (inbox) › Widget settings**.
 - **Identity Verification (HMAC-SHA256):** Configure the secret from **Settings › Inboxes › (inbox) › Widget settings › Identity verification**. Logged-in WordPress users are verified on the server side via `hash_hmac('sha256', $email, $secret_key)`. The secret is never echoed back into page HTML.
 - **Install Tracker (`h.js`):** Paste the Tracker ID or `<script>` tag from **Settings › Marketing › Tracking** to load `h.js` asynchronously in `<head>`.
+- **Phone Number (optional):** When enabled, the logged-in user's WooCommerce billing phone is sent to the widget in E.164 format (`+905321234567`). Off by default.
 - **Session Isolation:** Clears `hipcall_session_<widget_id>` from both `localStorage` and `sessionStorage` when a user logs out or switches accounts.
+
+## Developer hooks
+
+| Filter | Arguments | Use |
+| --- | --- | --- |
+| `hipcall_user_data` | `array $data, WP_User $user` | Change the identity sent with `hc('user', ...)`. Supported keys: `email`, `name`, `phone` (E.164). Other keys are dropped because the widget ignores them. `user_hash` is calculated after this filter, over the returned e-mail. |
+| `hipcall_user_phone` | `string $phone, WP_User $user` | Supply a phone number when it is not stored in the WooCommerce billing phone. National numbers are converted with the user's billing country or the store country; numbers that cannot be converted are not sent. |
+
+The phone number is only sent when **Phone number** is enabled under **Settings › Hipcall** and identity verification is configured. The widget refuses to start a chat with a phone it cannot parse, which is why invalid numbers are dropped instead of being sent as entered.
 
 ## File Structure
 

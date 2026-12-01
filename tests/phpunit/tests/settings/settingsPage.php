@@ -61,6 +61,18 @@ class Tests_Settings_SettingsPage extends WP_UnitTestCase {
 	/**
 	 * @covers ::hipcall_settings_page_html
 	 */
+	public function test_settings_page_should_show_phone_option_reflecting_saved_value() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$this->assertDoesNotMatchRegularExpression( '/id="hipcall_send_phone"[^>]*checked/', get_echo( 'hipcall_settings_page_html' ), 'Option should be off by default.' );
+
+		update_option( 'hipcall_send_phone', '1' );
+		$this->assertMatchesRegularExpression( '/id="hipcall_send_phone"[^>]*checked/', get_echo( 'hipcall_settings_page_html' ), 'Saved option should be checked.' );
+	}
+
+	/**
+	 * @covers ::hipcall_settings_page_html
+	 */
 	public function test_settings_page_should_render_nothing_for_users_without_manage_options() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 

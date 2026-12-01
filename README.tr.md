@@ -15,6 +15,7 @@
 - **Widget Ayarları:** Hipcall panelindeki **Ayarlar › Gelen kutuları › (kutu) › Widget ayarları › Widget kodu** bölümünden ister sadece UUID'yi ister tüm `<script>` kodunu yapıştırabilirsiniz.
 - **Kimlik Doğrulama (HMAC-SHA256):** **Ayarlar › Gelen kutuları › (kutu) › Widget ayarları › Kimlik doğrulama** bölümündeki gizli anahtar girildiğinde, WordPress'e giriş yapmış üyelerin e-posta adresi sunucu tarafında (`hash_hmac('sha256', $email, $secret_key)`) imzalanır. Gizli anahtar kaydedildikten sonra HTML kaynak koduna geri basılmaz.
 - **İzleyiciyi Kur (`h.js`):** **Ayarlar › Pazarlama › İzleme › İzleyiciyi kur** bölümündeki **İzleyici Kimliği** (veya `<script>` etiketi) girildiğinde her sayfanın `<head>` bölümüne eşzamansız `h.js` izleyicisini ekler.
+- **Telefon Numarası (isteğe bağlı):** Açıldığında giriş yapmış kullanıcının WooCommerce fatura telefonu widget'a uluslararası biçimde (`+905321234567`) gönderilir. Varsayılan olarak kapalıdır. Bu biçime çevrilemeyen numaralar gönderilmez.
 - **Oturum İzolasyonu:** Kullanıcı WordPress'ten çıkış yaptığında veya aynı tarayıcıda farklı bir hesaba geçtiğinde `hipcall_session_<widget_id>` oturumu hem `localStorage` hem `sessionStorage` üzerinden tamamen temizlenir.
 
 ## Testleri Çalıştırma

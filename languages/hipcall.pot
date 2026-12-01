@@ -87,3 +87,12 @@ msgstr ""
 
 msgid "Invalid identity verification secret. Please copy it again from Settings › Inboxes › (inbox) › Widget settings › Identity verification."
 msgstr ""
+
+msgid "Phone number"
+msgstr ""
+
+msgid "Send the logged-in user's phone number to Hipcall"
+msgstr ""
+
+msgid "Requires identity verification. The number is taken from the WooCommerce billing phone and sent in international format (for example +905321234567). Numbers that cannot be converted to this format are not sent."
+msgstr ""

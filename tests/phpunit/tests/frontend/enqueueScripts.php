@@ -224,6 +224,171 @@ class Tests_Frontend_EnqueueScripts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Give the current user a phone number through the public filter.
+	 *
+	 * @param string $phone Phone number to return.
+	 */
+	private function give_user_phone( $phone ) {
+		add_filter(
+			'hipcall_user_phone',
+			static function () use ( $phone ) {
+				return $phone;
+			}
+		);
+	}
+
+	/**
+	 * Log in a user and configure the widget with identity verification.
+	 */
+	private function set_up_verified_user() {
+		update_option( 'hipcall_widget_id', self::WIDGET_ID );
+		update_option( 'hipcall_secret_key', self::SECRET );
+		wp_set_current_user( self::factory()->user->create( array( 'user_email' => 'ayse@example.com' ) ) );
+	}
+
+	/**
+	 * Phone numbers are personal data, so they are only sent after the site owner turns the option on.
+	 *
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_phone_should_not_be_sent_when_option_is_off() {
+		$this->set_up_verified_user();
+		$this->give_user_phone( '+905321234567' );
+
+		hipcall_enqueue_scripts();
+
+		$this->assertArrayNotHasKey( 'phone', $this->get_widget_config()['user'] );
+	}
+
+	/**
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_phone_should_be_sent_in_e164_when_option_is_on() {
+		$this->set_up_verified_user();
+		update_option( 'hipcall_send_phone', '1' );
+		$this->give_user_phone( '+90 532 123 45 67' );
+
+		hipcall_enqueue_scripts();
+
+		$user = $this->get_widget_config()['user'];
+		$this->assertSame( '+905321234567', $user['phone'], 'Phone should be sent in E.164 format.' );
+		$this->assertSame(
+			hash_hmac( 'sha256', 'ayse@example.com', self::SECRET ),
+			$user['user_hash'],
+			'The hash should still cover only the e-mail address.'
+		);
+	}
+
+	/**
+	 * The widget refuses to start a chat with a phone it cannot parse, so an invalid number is dropped.
+	 *
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_unconvertible_phone_should_be_left_out() {
+		$this->set_up_verified_user();
+		update_option( 'hipcall_send_phone', '1' );
+		$this->give_user_phone( '12345' );
+
+		hipcall_enqueue_scripts();
+
+		$user = $this->get_widget_config()['user'];
+		$this->assertArrayNotHasKey( 'phone', $user, 'Invalid phone should not be sent.' );
+		$this->assertSame( 'ayse@example.com', $user['email'], 'The user should still be identified.' );
+	}
+
+	/**
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_phone_should_not_be_sent_without_identity_verification() {
+		update_option( 'hipcall_widget_id', self::WIDGET_ID );
+		update_option( 'hipcall_send_phone', '1' );
+		wp_set_current_user( self::factory()->user->create() );
+		$this->give_user_phone( '+905321234567' );
+
+		hipcall_enqueue_scripts();
+
+		$this->assertNull( $this->get_widget_config()['user'] );
+	}
+
+	/**
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_user_data_filter_should_change_name_and_drop_unsupported_keys() {
+		$this->set_up_verified_user();
+		add_filter(
+			'hipcall_user_data',
+			static function ( $data ) {
+				$data['name']        = 'Ayşe Y.';
+				$data['external_id'] = '42';
+				return $data;
+			}
+		);
+
+		hipcall_enqueue_scripts();
+
+		$user = $this->get_widget_config()['user'];
+		$this->assertSame( 'Ayşe Y.', $user['name'], 'Name should come from the filter.' );
+		$this->assertArrayNotHasKey( 'external_id', $user, 'The widget only accepts name, email and phone.' );
+	}
+
+	/**
+	 * A phone added through hipcall_user_data goes through the same E.164 check.
+	 *
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_phone_from_user_data_filter_should_be_validated() {
+		$this->set_up_verified_user();
+		$phone = '+90 532 123 45 67';
+		add_filter(
+			'hipcall_user_data',
+			static function ( $data ) use ( &$phone ) {
+				$data['phone'] = $phone;
+				return $data;
+			}
+		);
+
+		hipcall_enqueue_scripts();
+		$this->assertSame( '+905321234567', $this->get_widget_config()['user']['phone'], 'Valid phone should be formatted.' );
+
+		$GLOBALS['wp_scripts'] = null;
+		$phone                 = 'call me';
+		hipcall_enqueue_scripts();
+		$this->assertArrayNotHasKey( 'phone', $this->get_widget_config()['user'], 'Invalid phone should be dropped.' );
+	}
+
+	/**
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_hash_should_follow_an_email_changed_by_the_filter() {
+		$this->set_up_verified_user();
+		add_filter(
+			'hipcall_user_data',
+			static function ( $data ) {
+				$data['email'] = 'other@example.com';
+				return $data;
+			}
+		);
+
+		hipcall_enqueue_scripts();
+
+		$user = $this->get_widget_config()['user'];
+		$this->assertSame( 'other@example.com', $user['email'], 'E-mail should come from the filter.' );
+		$this->assertSame( hash_hmac( 'sha256', 'other@example.com', self::SECRET ), $user['user_hash'], 'Hash should cover the final e-mail.' );
+	}
+
+	/**
+	 * @covers ::hipcall_get_verified_user_data
+	 */
+	public function test_filter_returning_invalid_data_should_leave_user_unidentified() {
+		$this->set_up_verified_user();
+		add_filter( 'hipcall_user_data', '__return_false' );
+
+		hipcall_enqueue_scripts();
+
+		$this->assertNull( $this->get_widget_config()['user'] );
+	}
+
+	/**
 	 * @covers ::hipcall_enqueue_scripts
 	 */
 	public function test_enqueue_should_be_hooked_to_wp_enqueue_scripts() {
