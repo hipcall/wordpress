@@ -121,6 +121,16 @@ function hipcall_sanitize_tracker_id( $value ) {
 }
 
 /**
+ * Sanitize a checkbox setting.
+ *
+ * @param mixed $value Raw checkbox value.
+ * @return string '1' when checked, '' otherwise.
+ */
+function hipcall_sanitize_checkbox( $value ) {
+	return ( '1' === (string) $value || true === $value ) ? '1' : '';
+}
+
+/**
  * Register plugin settings using the WordPress Settings API.
  */
 function hipcall_register_settings() {
@@ -160,6 +170,16 @@ function hipcall_register_settings() {
 		array(
 			'type'              => 'string',
 			'sanitize_callback' => 'hipcall_sanitize_tracker_id',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'hipcall_settings_group',
+		'hipcall_send_phone',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'hipcall_sanitize_checkbox',
 			'default'           => '',
 		)
 	);
@@ -205,6 +225,7 @@ function hipcall_settings_page_html() {
 	$widget_id  = (string) get_option( 'hipcall_widget_id', '' );
 	$has_secret = '' !== trim( (string) get_option( 'hipcall_secret_key', '' ) );
 	$tracker_id = (string) get_option( 'hipcall_tracker_id', '' );
+	$send_phone = '1' === (string) get_option( 'hipcall_send_phone', '' );
 	$base_url   = hipcall_get_base_url();
 	?>
 	<div class="wrap">
@@ -291,6 +312,21 @@ function hipcall_settings_page_html() {
 									<?php esc_html_e( 'Optional: Copy the secret from Settings › Inboxes › (inbox) › Widget settings › Identity verification to authenticate logged-in WordPress users via HMAC-SHA256.', 'hipcall' ); ?>
 								</p>
 							<?php endif; ?>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row">
+							<?php esc_html_e( 'Phone number', 'hipcall' ); ?>
+						</th>
+						<td>
+							<label for="hipcall_send_phone">
+								<input name="hipcall_send_phone" type="checkbox" id="hipcall_send_phone" value="1" <?php checked( $send_phone ); ?> />
+								<?php esc_html_e( 'Send the logged-in user\'s phone number to Hipcall', 'hipcall' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Requires identity verification. The number is taken from the WooCommerce billing phone and sent in international format (for example +905321234567). Numbers that cannot be converted to this format are not sent.', 'hipcall' ); ?>
+							</p>
 						</td>
 					</tr>
 				</tbody>

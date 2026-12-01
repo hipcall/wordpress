@@ -44,17 +44,7 @@ function hipcall_enqueue_scripts() {
 	$user_data  = null;
 
 	if ( '' !== $secret_key && is_user_logged_in() ) {
-		$current_user = wp_get_current_user();
-		$user_email   = isset( $current_user->user_email ) ? trim( (string) $current_user->user_email ) : '';
-		$user_name    = ! empty( $current_user->display_name ) ? (string) $current_user->display_name : (string) $current_user->user_login;
-
-		if ( '' !== $user_email ) {
-			$user_data = array(
-				'email'     => $user_email,
-				'name'      => $user_name,
-				'user_hash' => strtolower( hash_hmac( 'sha256', $user_email, $secret_key, false ) ),
-			);
-		}
+		$user_data = hipcall_get_verified_user_data( wp_get_current_user(), $secret_key );
 	}
 
 	// Enqueue local initialization & session-isolation script in footer before the widget script.
@@ -96,6 +86,66 @@ function hipcall_enqueue_scripts() {
 	// phpcs:enable
 }
 add_action( 'wp_enqueue_scripts', 'hipcall_enqueue_scripts' );
+
+/**
+ * Build the identity sent to the widget with hc('user', ...) for a logged-in user.
+ *
+ * The widget accepts `name`, `email` and `phone`. Only the e-mail address is covered by the
+ * HMAC-SHA256 `user_hash`, so the hash is calculated last, over the final e-mail address.
+ *
+ * @param WP_User $user       Logged-in user.
+ * @param string  $secret_key Identity verification secret.
+ * @return array|null User data with `user_hash`, or null if the user cannot be identified.
+ */
+function hipcall_get_verified_user_data( $user, $secret_key ) {
+	if ( ! $user instanceof WP_User || ! $user->exists() || '' === (string) $secret_key ) {
+		return null;
+	}
+
+	$data = array(
+		'email' => trim( (string) $user->user_email ),
+		'name'  => '' !== (string) $user->display_name ? (string) $user->display_name : (string) $user->user_login,
+	);
+
+	if ( '1' === (string) get_option( 'hipcall_send_phone', '' ) ) {
+		$phone = hipcall_get_user_phone( $user );
+		if ( '' !== $phone ) {
+			$data['phone'] = $phone;
+		}
+	}
+
+	/**
+	 * Filters the identity sent to the Hipcall widget for a logged-in user.
+	 *
+	 * Supported keys are `email`, `name` and `phone` (E.164). The `user_hash` is added after this
+	 * filter, over the returned e-mail address.
+	 *
+	 * @param array   $data User data.
+	 * @param WP_User $user The logged-in user.
+	 */
+	$data = apply_filters( 'hipcall_user_data', $data, $user );
+	if ( ! is_array( $data ) ) {
+		return null;
+	}
+
+	$data  = array_intersect_key( $data, array_flip( array( 'email', 'name', 'phone' ) ) );
+	$email = isset( $data['email'] ) ? trim( (string) $data['email'] ) : '';
+	if ( '' === $email ) {
+		return null;
+	}
+
+	$data['email'] = $email;
+	if ( isset( $data['phone'] ) ) {
+		$data['phone'] = hipcall_normalize_phone( (string) $data['phone'] );
+		if ( '' === $data['phone'] ) {
+			unset( $data['phone'] );
+		}
+	}
+
+	$data['user_hash'] = strtolower( hash_hmac( 'sha256', $email, (string) $secret_key, false ) );
+
+	return $data;
+}
 
 /**
  * Add data-hipcall-id attribute to the Marketing Tracker (h.js) script tag.

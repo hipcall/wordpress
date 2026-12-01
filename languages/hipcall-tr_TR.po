@@ -89,3 +89,12 @@ msgstr "Geçersiz İzleyici Kimliği. Lütfen geçerli bir UUID girin veya Ayarl
 
 msgid "Invalid identity verification secret. Please copy it again from Settings › Inboxes › (inbox) › Widget settings › Identity verification."
 msgstr "Geçersiz kimlik doğrulama gizli anahtarı. Lütfen anahtarı Ayarlar › Gelen kutuları › (kutu) › Widget ayarları › Kimlik doğrulama bölümünden yeniden kopyalayın."
+
+msgid "Phone number"
+msgstr "Telefon numarası"
+
+msgid "Send the logged-in user's phone number to Hipcall"
+msgstr "Giriş yapmış kullanıcının telefon numarasını Hipcall'a gönder"
+
+msgid "Requires identity verification. The number is taken from the WooCommerce billing phone and sent in international format (for example +905321234567). Numbers that cannot be converted to this format are not sent."
+msgstr "Kimlik doğrulama gerektirir. Numara WooCommerce fatura telefonundan alınır ve uluslararası biçimde gönderilir (örneğin +905321234567). Bu biçime çevrilemeyen numaralar gönderilmez."

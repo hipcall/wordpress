@@ -92,6 +92,20 @@ describe('command queue', () => {
 		expect(queuedCommands()).toEqual([['user', USER_A]]);
 	});
 
+	test('passes the phone number when the server provides one', () => {
+		const user = { ...USER_A, phone: '+905321234567' };
+
+		runScript({ widgetId: WIDGET_ID, user });
+
+		expect(queuedCommands()).toEqual([['user', user]]);
+	});
+
+	test('does not send an empty phone field', () => {
+		runScript({ widgetId: WIDGET_ID, user: { ...USER_A, phone: '' } });
+
+		expect(queuedCommands()[0][1]).not.toHaveProperty('phone');
+	});
+
 	test('does not send a user command for anonymous visitors', () => {
 		runScript({ widgetId: WIDGET_ID, user: null });
 

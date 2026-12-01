@@ -212,6 +212,16 @@ class Tests_Settings_Sanitize extends WP_UnitTestCase {
 		$this->assertSame( 'whsec_new', hipcall_sanitize_secret_key( 'whsec_new' ) );
 	}
 
+	/**
+	 * @covers ::hipcall_sanitize_checkbox
+	 */
+	public function test_sanitize_checkbox_should_only_store_one_or_empty() {
+		$this->assertSame( '1', hipcall_sanitize_checkbox( '1' ), 'Checked box should be stored as 1.' );
+		$this->assertSame( '1', hipcall_sanitize_checkbox( true ), 'Boolean true should be stored as 1.' );
+		$this->assertSame( '', hipcall_sanitize_checkbox( null ), 'Unchecked box is not submitted.' );
+		$this->assertSame( '', hipcall_sanitize_checkbox( 'yes' ), 'Unexpected values should be ignored.' );
+	}
+
 	/*
 	 * Registration (end-to-end through update_option()).
 	 */
