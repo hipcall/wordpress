@@ -3,7 +3,7 @@ Contributors: hipcall
 Tags: hipcall, livechat, customer-support, marketing, chat
 Requires at least: 6.3
 Tested up to: 7.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -76,6 +76,9 @@ This plugin is designed for standard single-site WordPress installations (or per
 3. Logged-in WordPress users appear as Verified in the Hipcall inbox.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: Optionally send the logged-in user's WooCommerce billing phone number to the Hipcall widget (Settings > Hipcall > Phone number). The number is sent in international format; numbers that cannot be converted are not sent.
 
 = 1.1.0 =
 * License changed to GPLv2 or later, the same license as WordPress.
